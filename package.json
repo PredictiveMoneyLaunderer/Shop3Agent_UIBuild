@@ -1,0 +1,31 @@
+{
+  "name": "shop3",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js",
+    "cli": "node index.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.98.0",
+    "@circle-fin/developer-controlled-wallets": "^10.3.1",
+    "@clickhouse/client": "^1.18.5",
+    "axios": "^1.16.1",
+    "chalk": "^5.6.2",
+    "dd-trace": "^5.104.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "hot-shots": "^14.3.1",
+    "node-fetch": "^3.3.2",
+    "ora": "^9.4.0",
+    "readline": "^1.3.0",
+    "uuid": "^14.0.0"
+  }
+}

@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHOP3 — Autonomous AI Shopping Agent</title>
+  <meta name="description" content="SHOP3 is an autonomous AI shopping agent that pays for web searches using crypto (USDC) via Circle wallets." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-deep:    #050811;
+      --bg-card:    rgba(13, 20, 40, 0.85);
+      --bg-glass:   rgba(255, 255, 255, 0.04);
+      --border:     rgba(255, 255, 255, 0.08);
+      --accent-1:   #6C63FF;
+      --accent-2:   #00D4FF;
+      --accent-3:   #FF6B6B;
+      --accent-pay: #A78BFA;
+      --accent-ok:  #34D399;
+      --accent-warn:#FBBF24;
+      --text-1:     #F8FAFC;
+      --text-2:     #94A3B8;
+      --text-3:     #475569;
+      --glow-1:     rgba(108, 99, 255, 0.4);
+      --glow-2:     rgba(0, 212, 255, 0.3);
+    }
+
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-1);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Animated Background ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% -20%, rgba(108,99,255,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(0,212,255,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 60% at 50% 50%, rgba(167,139,250,0.05) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Grid overlay ─── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    main { position: relative; z-index: 1; }
+
+    /* ─── Header ─── */
+    header {
+      text-align: center;
+      padding: 60px 20px 40px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      margin-bottom: 24px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--accent-2);
+      text-transform: uppercase;
+    }
+
+    .logo-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent-ok);
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    h1 {
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent-2) 50%, var(--accent-1) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .tagline {
+      font-size: 1.1rem;
+      color: var(--text-2);
+      max-width: 540px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ─── Tech stack pills ─── */
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: all 0.2s;
+    }
+    .pill:hover { border-color: var(--accent-1); color: var(--text-1); }
+    .pill-icon { font-size: 14px; }
+
+    /* ─── Main layout ─── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* ─── Search card ─── */
+    .search-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(20px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .search-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-1), var(--accent-2), transparent);
+    }
+
+    .search-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    #query-input {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-family: 'Inter', sans-serif;
+      color: var(--text-1);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #query-input::placeholder { color: var(--text-3); }
+    #query-input:focus {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+    }
+
+    #submit-btn {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    #submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(108,99,255,0.4); }
+    #submit-btn:active { transform: translateY(0); }
+    #submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .example-queries {
+      margin-top: 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .example-label {
+      font-size: 12px;
+      color: var(--text-3);
+      font-weight: 500;
+    }
+    .example-chip {
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .example-chip:hover {
+      background: rgba(108,99,255,0.1);
+      border-color: var(--accent-1);
+      color: var(--text-1);
+    }
+
+    /* ─── Status panel ─── */
+    .status-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(20px);
+      display: none;
+    }
+
+    .status-panel.visible { display: block; }
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .status-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(52,211,153,0.1);
+      border: 1px solid rgba(52,211,153,0.3);
+      border-radius: 100px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-ok);
+      letter-spacing: 0.05em;
+    }
+
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent-ok);
+      animation: pulse 1s ease infinite;
+    }
+
+    .step-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--bg-glass);
+      border: 1px solid transparent;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: step-enter 0.35s ease forwards;
+      transition: border-color 0.3s;
+    }
+
+    .step-item.step-paid      { border-color: rgba(52,211,153,0.2); background: rgba(52,211,153,0.05); }
+    .step-item.step-warning   { border-color: rgba(251,191,36,0.2); background: rgba(251,191,36,0.05); }
+    .step-item.step-highlight { border-color: rgba(108,99,255,0.2); background: rgba(108,99,255,0.05); }
+
+    @keyframes step-enter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .step-content { flex: 1; }
+    .step-message { font-size: 14px; color: var(--text-1); font-weight: 500; }
+    .step-meta { font-size: 12px; color: var(--text-3); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+    .tx-hash {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(167,139,250,0.1);
+      border: 1px solid rgba(167,139,250,0.25);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      color: var(--accent-pay);
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .tx-hash:hover { background: rgba(167,139,250,0.2); }
+
+    /* ─── Progress bar ─── */
+    .progress-bar {
+      height: 3px;
+      background: var(--bg-glass);
+      border-radius: 2px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    /* ─── Payment highlight ─── */
+    .payment-card {
+      background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(108,99,255,0.05));
+      border: 1px solid rgba(167,139,250,0.2);
+      border-radius: 14px;
+      padding: 20px;
+      margin: 16px 0;
+      display: none;
+    }
+    .payment-card.visible { display: block; }
+
+    .payment-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-pay);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .payment-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .payment-detail-row:last-child { border-bottom: none; }
+    .payment-key { color: var(--text-3); }
+    .payment-val { color: var(--text-1); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+    .payment-val.green { color: var(--accent-ok); }
+    .payment-val.purple { color: var(--accent-pay); }
+
+    /* ─── Answer card ─── */
+    .answer-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      backdrop-filter: blur(20px);
+      display: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .answer-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-ok), transparent);
+    }
+
+    .answer-card.visible { display: block; animation: card-in 0.4s ease; }
+
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .answer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .answer-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-ok);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .answer-meta { font-size: 12px; color: var(--text-3); }
+
+    .answer-body {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text-1);
+    }
+
+    .answer-body h1, .answer-body h2, .answer-body h3 {
+      font-weight: 700;
+      margin: 20px 0 10px;
+      color: var(--text-1);
+    }
+
+    .answer-body h1 { font-size: 1.4em; }
+    .answer-body h2 { font-size: 1.2em; }
+
+    .answer-body p { margin-bottom: 12px; }
+
+    .answer-body ul, .answer-body ol {
+      padding-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    .answer-body li { margin-bottom: 6px; }
+
+    .answer-body strong { color: var(--accent-2); font-weight: 600; }
+
+    .answer-body code {
+      background: rgba(255,255,255,0.06);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9em;
+      color: var(--accent-pay);
+    }
+
+    .answer-body a {
+      color: var(--accent-2);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* ─── Sources ─── */
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .source-item {
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      transition: all 0.2s;
+    }
+    .source-item:hover {
+      border-color: var(--accent-2);
+      background: rgba(0,212,255,0.05);
+    }
+
+    .source-rank {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-1);
+      margin-bottom: 4px;
+    }
+
+    .source-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 4px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .source-url {
+      font-size: 11px;
+      color: var(--text-3);
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ─── Report link ─── */
+    .report-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(52,211,153,0.1);
+      border: 1px solid rgba(52,211,153,0.3);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-ok);
+      text-decoration: none;
+      margin-top: 16px;
+      transition: all 0.2s;
+    }
+    .report-link:hover {
+      background: rgba(52,211,153,0.15);
+      transform: translateY(-1px);
+    }
+
+    /* ─── Data Vault ─── */
+    .data-vault {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-top: 24px;
+      backdrop-filter: blur(20px);
+      position: relative;
+      overflow: hidden;
+    }
+    .data-vault::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #F59E0B, #EF4444, transparent);
+    }
+    .data-vault-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .data-vault-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #F59E0B;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .data-vault-subtitle {
+      font-size: 12px;
+      color: var(--text-3);
+      flex: 1;
+    }
+    .refresh-btn {
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .refresh-btn:hover { border-color: #F59E0B; color: #F59E0B; }
+
+    .data-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .data-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-3);
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    .data-tab.active {
+      background: rgba(245,158,11,0.1);
+      border-color: rgba(245,158,11,0.4);
+      color: #F59E0B;
+    }
+    .tab-content { animation: step-enter 0.3s ease forwards; }
+
+    .ch-meta {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .ch-table-wrap { overflow-x: auto; }
+    .ch-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .ch-table th {
+      text-align: left;
+      padding: 8px 12px;
+      color: var(--text-3);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .ch-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--text-2);
+      vertical-align: top;
+    }
+    .ch-table tr:last-child td { border-bottom: none; }
+    .ch-table tr:hover td { background: var(--bg-glass); }
+    .tx-cell {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-pay);
+      font-size: 11px;
+    }
+    .query-cell { color: var(--text-1); font-weight: 500; max-width: 200px; }
+    .badge-network {
+      display: inline-block;
+      background: rgba(0,212,255,0.1);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      color: var(--accent-2);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .senso-meta {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-bottom: 12px;
+    }
+    .senso-content {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-2);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 400px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+
+    /* ─── Spinner ─── */
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Footer ─── */
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-3);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+    }
+    footer span { color: var(--text-2); }
+  </style>
+</head>
+<body>
+<main>
+  <!-- Header -->
+  <header>
+    <div class="logo-badge">
+      <div class="logo-dot"></div>
+      Autonomous Agent · ARC Testnet
+    </div>
+    <h1>SHOP3</h1>
+    <p class="tagline">
+      An AI agent that autonomously pays crypto to search the web for you.
+      No approvals. No waiting. Pure autonomy.
+    </p>
+    <div class="tech-pills">
+      <span class="pill"><span class="pill-icon">🤖</span> Claude (Anthropic)</span>
+      <span class="pill"><span class="pill-icon">💳</span> Circle USDC</span>
+      <span class="pill"><span class="pill-icon">🔍</span> Nimble Search</span>
+      <span class="pill"><span class="pill-icon">🗄️</span> ClickHouse</span>
+      <span class="pill"><span class="pill-icon">📡</span> Datadog</span>
+      <span class="pill"><span class="pill-icon">📝</span> Senso</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Search -->
+    <div class="search-card">
+      <div class="search-label">Ask the agent anything</div>
+      <div class="search-row">
+        <input
+          id="query-input"
+          type="text"
+          placeholder="What are the latest pizza prices in NYC?"
+          autocomplete="off"
+        />
+        <button id="submit-btn" onclick="runQuery()">
+          <span id="btn-text">⚡ Ask Agent</span>
+        </button>
+      </div>
+      <div class="example-queries">
+        <span class="example-label">Try:</span>
+        <span class="example-chip" onclick="setQuery(this)">Latest pizza prices in NYC</span>
+        <span class="example-chip" onclick="setQuery(this)">Best noise cancelling headphones 2025</span>
+        <span class="example-chip" onclick="setQuery(this)">iPhone 16 Pro vs Samsung S25 price</span>
+        <span class="example-chip" onclick="setQuery(this)">Coffee subscription boxes ranked</span>
+      </div>
+    </div>
+
+    <!-- Status Panel -->
+    <div class="status-panel" id="status-panel">
+      <div class="status-header">
+        <div class="status-title">Agent Activity</div>
+        <div class="live-badge" id="live-badge">
+          <div class="live-dot"></div>
+          LIVE
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <!-- Payment highlight -->
+      <div class="payment-card" id="payment-card">
+        <div class="payment-card-title">💰 Circle Payment Executed</div>
+        <div id="payment-details"></div>
+      </div>
+
+      <div class="step-list" id="step-list"></div>
+    </div>
+
+    <!-- Answer Card -->
+    <div class="answer-card" id="answer-card">
+      <div class="answer-header">
+        <div class="answer-title">
+          ✨ Agent Answer
+        </div>
+        <div class="answer-meta" id="answer-meta"></div>
+      </div>
+      <div class="answer-body" id="answer-body"></div>
+      <div class="sources-grid" id="sources-grid"></div>
+      <div id="report-link-container"></div>
+    </div>
+
+    <!-- Data Vault Panel -->
+    <div class="data-vault" id="data-vault">
+      <div class="data-vault-header">
+        <div class="data-vault-title">🗄️ Data Vault</div>
+        <div class="data-vault-subtitle">Live view of ClickHouse + Senso storage</div>
+        <button class="refresh-btn" onclick="loadDataVault()">↻ Refresh</button>
+      </div>
+
+      <div class="data-tabs">
+        <button class="data-tab active" onclick="switchTab('clickhouse', this)">🗄️ ClickHouse Records</button>
+        <button class="data-tab" onclick="switchTab('senso', this)">📝 Senso / cited.md</button>
+      </div>
+
+      <div id="tab-clickhouse" class="tab-content">
+        <div class="ch-meta" id="ch-meta">Loading...</div>
+        <div class="ch-table-wrap">
+          <table class="ch-table" id="ch-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Query</th>
+                <th>TX Hash</th>
+                <th>Price</th>
+                <th>Results</th>
+                <th>Network</th>
+              </tr>
+            </thead>
+            <tbody id="ch-tbody"><tr><td colspan="6" style="text-align:center;color:var(--text-3)">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-senso" class="tab-content" style="display:none">
+        <div class="senso-meta" id="senso-meta"></div>
+        <pre class="senso-content" id="senso-content">Loading...</pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Built for the hackathon · Powered by <span>Anthropic · Circle · Nimble · ClickHouse · Senso · Datadog</span>
+</footer>
+
+<script>
+  const STEPS_PROGRESS = {
+    init: 5, search_start: 10, payment_required: 20,
+    paying: 35, paid: 50, retrying: 55, results: 65,
+    storing: 72, stored: 80, thinking: 88, answered: 92,
+    publishing: 95, published: 98, complete: 100,
+  };
+
+  const STEP_ICONS = {
+    init: '🤖', search_start: '🔍', payment_required: '⚠️',
+    paying: '💳', paid: '✅', retrying: '🔄', results: '📊',
+    storing: '📦', stored: '✅', thinking: '🧠', answered: '✨',
+    publishing: '📝', published: '✅', complete: '🎉', error: '❌',
+  };
+
+  let startTime = null;
+  let currentSources = [];
+
+  function setQuery(el) {
+    document.getElementById('query-input').value = el.textContent;
+  }
+
+  function formatTxHash(hash) {
+    if (!hash || hash.length < 10) return hash;
+    return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
+  }
+
+  function addStep(data) {
+    const list = document.getElementById('step-list');
+    const item = document.createElement('div');
+    const icon = STEP_ICONS[data.step] || '•';
+
+    let cls = 'step-item';
+    if (data.step === 'paid') cls += ' step-paid';
+    if (data.step === 'payment_required') cls += ' step-warning';
+    if (['results', 'stored', 'published', 'complete'].includes(data.step)) cls += ' step-highlight';
+
+    let metaHtml = '';
+
+    if (data.txHash) {
+      const href = data.explorerUrl || '#';
+      metaHtml += `<a class="tx-hash" href="${href}" target="_blank">
+        🔗 ${formatTxHash(data.txHash)}
+      </a>`;
+
+      // Show payment card
+      showPaymentCard(data);
+    }
+
+    if (data.resultCount) {
+      metaHtml += `<span style="color: var(--accent-2); font-size:12px; margin-left:8px;">
+        ${data.resultCount} results
+      </span>`;
+    }
+
+    if (data.url && !data.local) {
+      metaHtml += `<a href="${data.url}" target="_blank" style="font-size:12px; color:var(--accent-2); margin-left:8px; text-decoration:underline;">
+        View report ↗
+      </a>`;
+    }
+
+    item.className = cls;
+    item.innerHTML = `
+      <div class="step-icon">${icon}</div>
+      <div class="step-content">
+        <div class="step-message">${data.message}</div>
+        ${metaHtml ? `<div class="step-meta">${metaHtml}</div>` : ''}
+      </div>
+    `;
+
+    list.appendChild(item);
+    item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    // Update progress
+    const pct = STEPS_PROGRESS[data.step] || 0;
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+
+  function showPaymentCard(data) {
+    const card = document.getElementById('payment-card');
+    const details = document.getElementById('payment-details');
+    card.classList.add('visible');
+
+    details.innerHTML = `
+      <div class="payment-detail-row">
+        <span class="payment-key">Amount</span>
+        <span class="payment-val green">${data.amount || '0.001'} USDC</span>
+      </div>
+      <div class="payment-detail-row">
+        <span class="payment-key">Network</span>
+        <span class="payment-val">${data.network || 'ARC-TESTNET'}</span>
+      </div>
+      <div class="payment-detail-row">
+        <span class="payment-key">TX Hash</span>
+        <span class="payment-val purple">${formatTxHash(data.txHash)}</span>
+      </div>
+      ${data.explorerUrl ? `
+      <div class="payment-detail-row">
+        <span class="payment-key">Explorer</span>
+        <a href="${data.explorerUrl}" target="_blank" class="payment-val" style="color:var(--accent-2);">View ↗</a>
+      </div>` : ''}
+      ${data.demo ? `
+      <div class="payment-detail-row">
+        <span class="payment-key">Mode</span>
+        <span class="payment-val" style="color:var(--accent-warn);">Demo (simulated)</span>
+      </div>` : ''}
+    `;
+  }
+
+  function showAnswer(data) {
+    const card = document.getElementById('answer-card');
+    card.classList.add('visible');
+
+    // Time taken
+    const elapsed = startTime ? ((Date.now() - startTime) / 1000).toFixed(1) : '?';
+    document.getElementById('answer-meta').textContent = `⏱️ ${elapsed}s`;
+
+    // Parse markdown → basic HTML
+    const html = markdownToHtml(data.answer);
+    document.getElementById('answer-body').innerHTML = html;
+
+    // Use sources from result event or previously captured
+    const sources = (data.results && data.results.length > 0) ? data.results : currentSources;
+
+    // Sources
+    if (sources.length > 0) {
+      const grid = document.getElementById('sources-grid');
+      grid.innerHTML = '<div style="font-size:13px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;grid-column:1/-1">📚 Sources</div>';
+      sources.forEach((s, i) => {
+        const el = document.createElement('div');
+        el.className = 'source-item';
+        el.innerHTML = `
+          <div class="source-rank">SOURCE #${i + 1}</div>
+          <div class="source-title">${s.title}</div>
+          <div class="source-url">${s.source || s.url}</div>
+        `;
+        el.onclick = () => window.open(s.url, '_blank');
+        el.style.cursor = 'pointer';
+        grid.appendChild(el);
+      });
+    }
+
+    // Report link
+    if (data.report?.url) {
+      const reportDiv = document.getElementById('report-link-container');
+      reportDiv.innerHTML = `
+        <a class="report-link" href="${data.report.url}" target="${data.report.local ? '_self' : '_blank'}">
+          📄 View Full Cited Report
+        </a>
+      `;
+    }
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+
+  function markdownToHtml(md) {
+    if (!md) return '';
+    return md
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code>$1</code>')
+      .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank">$1</a>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>\n?)+/gs, '<ul>$&</ul>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/^(?!<[hul])(.+)$/gm, (m) => m.trim() ? m : '')
+      .replace(/^(.+)$/gm, (m) => {
+        if (m.startsWith('<')) return m;
+        return `<p>${m}</p>`;
+      });
+  }
+
+  async function runQuery() {
+    const query = document.getElementById('query-input').value.trim();
+    if (!query) return;
+
+    // Reset UI
+    document.getElementById('step-list').innerHTML = '';
+    document.getElementById('answer-card').classList.remove('visible');
+    document.getElementById('answer-body').innerHTML = '';
+    document.getElementById('sources-grid').innerHTML = '';
+    document.getElementById('report-link-container').innerHTML = '';
+    document.getElementById('payment-card').classList.remove('visible');
+    document.getElementById('status-panel').classList.add('visible');
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('live-badge').style.display = 'flex';
+    currentSources = [];
+    startTime = Date.now();
+
+
+    const btn = document.getElementById('submit-btn');
+    const btnText = document.getElementById('btn-text');
+    btn.disabled = true;
+    btnText.innerHTML = '<span class="spinner"></span>&nbsp; Running...';
+
+    try {
+      const response = await fetch('/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+
+      if (!response.ok) throw new Error(`Server returned ${response.status}`);
+      if (!response.body) throw new Error('No response body');
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Split on double-newline SSE message boundaries
+        const messages = buffer.split('\n\n');
+        // Last element may be incomplete — keep in buffer
+        buffer = messages.pop();
+
+        for (const msg of messages) {
+          if (!msg.trim()) continue;
+          const msgLines = msg.split('\n');
+          let eventType = 'status';
+          let dataStr = '';
+
+          for (const line of msgLines) {
+            if (line.startsWith('event: ')) {
+              eventType = line.slice(7).trim();
+            } else if (line.startsWith('data: ')) {
+              dataStr = line.slice(6);
+            }
+          }
+
+          if (!dataStr) continue;
+
+          try {
+            const data = JSON.parse(dataStr);
+
+            if (eventType === 'status') {
+              addStep(data);
+              // Capture sources when they arrive
+              if (data.results && Array.isArray(data.results)) {
+                currentSources = data.results;
+              }
+            } else if (eventType === 'result') {
+              if (data.success && data.answer) {
+                showAnswer(data);
+              }
+            } else if (eventType === 'error') {
+              addStep({ step: 'error', message: '❌ ' + (data.message || 'Unknown error') });
+            }
+          } catch (parseErr) {
+            console.warn('Failed to parse SSE data:', dataStr, parseErr);
+          }
+        }
+      }
+
+    } catch (err) {
+      addStep({ step: 'error', message: '❌ Error: ' + err.message });
+    }
+
+    btn.disabled = false;
+    btnText.innerHTML = '⚡ Ask Agent';
+    document.getElementById('live-badge').style.display = 'none';
+  }
+
+  // Enter to submit
+  document.getElementById('query-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runQuery();
+  });
+
+  // ── Data Vault ──────────────────────────────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.data-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    btn.classList.add('active');
+    document.getElementById(`tab-${tab}`).style.display = 'block';
+  }
+
+  async function loadDataVault() {
+    try {
+      const res = await fetch('/data');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      // ── ClickHouse ──
+      const ch = data.clickhouse;
+      document.getElementById('ch-meta').innerHTML =
+        `<span style="color:var(--accent-ok)">✅ Connected</span> · ` +
+        `Host: <span style="color:var(--text-2)">${ch.host?.replace('https://', '')}</span> · ` +
+        `Table: <span style="color:#F59E0B">agent_purchases</span> · ` +
+        `<span style="color:var(--accent-2)">${ch.row_count} row(s)</span>`;
+
+      const tbody = document.getElementById('ch-tbody');
+      if (ch.rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:20px">No records yet — run a query!</td></tr>';
+      } else {
+        tbody.innerHTML = ch.rows.map(r => `
+          <tr>
+            <td style="color:var(--text-3);font-family:monospace;font-size:11px">${r.time}</td>
+            <td class="query-cell">${r.query}</td>
+            <td class="tx-cell" title="${r.tx_hash}">
+              <a href="https://explorer.arc-testnet.circle.com/tx/${r.tx_hash}" target="_blank"
+                 style="color:var(--accent-pay);text-decoration:none">
+                ${r.tx_hash ? r.tx_hash.slice(0,10) + '...' + r.tx_hash.slice(-6) : 'N/A'}
+              </a>
+            </td>
+            <td style="color:var(--accent-ok)">${r.price} USDC</td>
+            <td style="color:var(--text-2)">${r.result_count}</td>
+            <td><span class="badge-network">${r.network}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // ── Senso / cited.md ──
+      const senso = data.senso;
+      document.getElementById('senso-meta').innerHTML = senso.exists
+        ? `<span style="color:var(--accent-ok)">✅ cited.md exists</span> · Last report saved locally`
+        : `<span style="color:var(--accent-warn)">⚠️ No cited.md yet</span> · Run a query to generate`;
+      document.getElementById('senso-content').textContent = senso.content || '(empty)';
+
+    } catch (err) {
+      document.getElementById('ch-meta').textContent = '⚠️ Could not load data: ' + err.message;
+    }
+  }
+
+  // Load vault on page open + after each query
+  loadDataVault();
+
+  // Patch runQuery to refresh vault after completion
+  const _origRunQuery = runQuery;
+  window.runQuery = async function() {
+    await _origRunQuery();
+    setTimeout(loadDataVault, 1500);
+  };
+
+</script>
+</body>
+</html>

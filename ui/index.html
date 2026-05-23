@@ -875,6 +875,10 @@
     return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
   }
 
+  function stripLeadingEmoji(str) {
+    return str.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}️⃣]+\s*/u, '');
+  }
+
   function addStep(data) {
     const list = document.getElementById('step-list');
     const item = document.createElement('div');
@@ -913,7 +917,7 @@
     item.innerHTML = `
       <div class="step-icon">${icon}</div>
       <div class="step-content">
-        <div class="step-message">${data.message}</div>
+        <div class="step-message">${stripLeadingEmoji(data.message)}</div>
         ${metaHtml ? `<div class="step-meta">${metaHtml}</div>` : ''}
       </div>
     `;
@@ -944,11 +948,13 @@
         <span class="payment-key">TX Hash</span>
         <span class="payment-val purple">${formatTxHash(data.txHash)}</span>
       </div>
-      ${data.explorerUrl ? `
       <div class="payment-detail-row">
         <span class="payment-key">Explorer</span>
-        <a href="${data.explorerUrl}" target="_blank" class="payment-val" style="color:var(--accent-2);">View ↗</a>
-      </div>` : ''}
+        ${data.explorerUrl
+          ? `<a href="${data.explorerUrl}" target="_blank" class="payment-val" style="color:var(--accent-2);">View ↗</a>`
+          : `<span class="payment-val" style="color:var(--text-3);cursor:pointer;" onclick="navigator.clipboard.writeText(this.dataset.hash);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy TX Hash',1500)" data-hash="${data.txHash}">Copy TX Hash</span>`
+        }
+      </div>
       ${data.demo ? `
       <div class="payment-detail-row">
         <span class="payment-key">Mode</span>
@@ -1155,11 +1161,8 @@
           <tr>
             <td style="color:var(--text-3);font-family:monospace;font-size:11px">${r.time}</td>
             <td class="query-cell">${r.query}</td>
-            <td class="tx-cell" title="${r.tx_hash}">
-              <a href="https://explorer.arc-testnet.circle.com/tx/${r.tx_hash}" target="_blank"
-                 style="color:var(--accent-pay);text-decoration:none">
-                ${r.tx_hash ? r.tx_hash.slice(0,10) + '...' + r.tx_hash.slice(-6) : 'N/A'}
-              </a>
+            <td class="tx-cell" title="${r.tx_hash}" onclick="navigator.clipboard.writeText('${r.tx_hash}')" style="cursor:pointer" title="Click to copy">
+              ${r.tx_hash ? r.tx_hash.slice(0,10) + '...' + r.tx_hash.slice(-6) : 'N/A'}
             </td>
             <td style="color:var(--accent-ok)">${r.price} USDC</td>
             <td style="color:var(--text-2)">${r.result_count}</td>

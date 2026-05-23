@@ -1,6 +1,6 @@
 // coingecko.js - Real X402 Price API
 import 'dotenv/config';
-import { x402Fetch } from 'x402-fetch';
+import { wrapFetchWithPayment } from 'x402-fetch';
 import { createWalletClient, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { base } from 'viem/chains';
@@ -40,7 +40,8 @@ export async function getCryptoPriceWithX402(symbol) {
 
   console.log(`[X402] 💳 Initiating real on-chain payment flow for ${coinId}...`);
 
-  const response = await x402Fetch(url, { signer });
+  const x402Fetch = wrapFetchWithPayment(fetch, signer);
+  const response = await x402Fetch(url);
 
   if (!response.ok) {
     const errText = await response.text();

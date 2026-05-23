@@ -148,7 +148,7 @@ export async function sendUSDC({ toAddress, amount, memo = 'SHOP3 Agent Payment'
       toAddress,
       network: process.env.CIRCLE_NETWORK,
       state,
-      explorerUrl: `https://explorer.arc-testnet.circle.com/tx/${finalTxHash}`,
+      explorerUrl: process.env.CIRCLE_EXPLORER_URL ? `${process.env.CIRCLE_EXPLORER_URL}/tx/${finalTxHash}` : null,
       idempotencyKey,
     };
 
@@ -177,7 +177,7 @@ function simulatedPayment(idempotencyKey, amount, toAddress, errorReason = null)
     toAddress,
     network: 'ARC-TESTNET (demo)',
     state: 'CONFIRMED',
-    explorerUrl: `https://explorer.arc-testnet.circle.com/tx/${mockTxHash}`,
+    explorerUrl: process.env.CIRCLE_EXPLORER_URL ? `${process.env.CIRCLE_EXPLORER_URL}/tx/${mockTxHash}` : null,
     idempotencyKey,
     demo: true,
     demoReason: errorReason || 'demo mode',

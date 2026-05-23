@@ -1,31 +1,38 @@
-# SHOP3 Agent UI Build
+# Shop3: Dual-Path X402 Agentic Commerce (Proof of Concept)
 
-**A dual-path X402 demo with a live web UI, autonomous crypto payments, and SSE-streamed agent output.**
+Shop3 is a proof-of-concept for agent-native commerce via the **x402 micropayment protocol**. The thesis: AI agents operating autonomously need a way to pay for services machine-to-machine — no OAuth, no credit cards, no human in the loop. x402 is that protocol. An agent hits an endpoint, receives HTTP 402 Payment Required, pays in USDC on-chain, proves it with a transaction hash, and gets access.
 
-The agent routes every query down one of two X402 payment paths, stores results in ClickHouse, synthesizes an answer with Claude, and streams the entire process to a browser in real time.
+Shop3 demonstrates the full loop: a Claude-powered agent receives a natural-language shopping prompt, evaluates whether to use a real or synthetic payment path, executes the transaction autonomously, and publishes a cryptographically-linked receipt — all autonomously.
 
----
+**User prompt → agent searches (pays 402) → evaluates → pays for product → logs → publishes receipt**
 
 ## Features
 
-### 🤖 Agent Intelligence
-- **Dual-Path Routing**: The agent automatically detects crypto price queries and routes them down the Real X402 path (CoinGecko). All other queries go through the Synthetic X402 path (Nimble web search). No manual mode-switching needed.
-- **Claude Synthesis**: `claude-3-5-sonnet-latest` reads the retrieved data and writes a grounded, cited markdown answer. Falls back to a local `synthesizeFromResults` formatter if Claude credits are unavailable.
-- **SSE-Streamed Output**: Every agent step — routing decision, payment, search, storage, synthesis, publishing — is pushed to the browser in real time over Server-Sent Events.
+### 🧠 Agent Intelligence
+*   **Autonomous Agentic Loop**: Powered by the Anthropic Claude API, the agent runs a continuous "think-act" loop with a turn cap to prevent runaway execution. It uses native tool-calling to independently decide when to search, evaluate products, or execute payments.
+*   **Dual-Path Routing**: The agent detects intent. Crypto price queries are routed to **REAL X402** endpoints (CoinGecko); general web research is routed to a **Synthetic X402** middleware (Nimble).
+*   **Strategic Evaluation**: Unlike simple scripts, the agent evaluates search results against user constraints (budget, reputation, and service type) before deciding to complete a task.
+*   **Structured Search**: The agent can request typed JSON from the x402 bridge — specifying fields like name, price, url, rating — instead of re-parsing raw descriptions.
+*   **Purchase Memory**: The agent checks its own **ClickHouse** purchase history before buying to avoid duplicates across runs.
 
-### 💸 Payments & X402
-- **Real X402 (CoinGecko)**: Uses `x402-fetch` + `viem` on **Base mainnet**. The on-chain payment IS the authentication — no CoinGecko API key required. Requires `WALLET_PRIVATE_KEY` (ETH on Base).
-- **Synthetic X402 (Nimble search)**: The agent hits its own `/search` middleware, receives a `402 Payment Required` response, pays **0.001 USDC** via Circle on ARC-TESTNET, and retries with an `x-payment-proof: <txHash>` header.
-- **Circle Developer-Controlled Wallets**: USDC transfers are signed server-side via the Circle SDK — no private key management required for the search path. Auto-discovers the USDC token UUID from wallet balances; uses `USDC_TOKEN_ID` env fast-path if set.
-- **Demo Mode**: Set `DEMO_MODE=true` (or omit Circle credentials) to simulate payments without touching any chain. All other logic — routing, synthesis, ClickHouse writes — runs normally.
+### 💸 Web3 Payments & Safety
+*   **x402 Micropayment Protocol**: The core engine. The agent hits an X402 gateway, receives 402 Payment Required, pays 0.001 USDC on-chain, and retries with the `x-payment-proof` header.
+*   **Hybrid Signer Architecture**:
+    *   **Real X402 Flow**: Uses a `viem` private key signer to pay the CoinGecko production API on Base Mainnet. No API keys needed; the payment IS the authentication.
+    *   **Synthetic Path**: Uses **Circle Programmable Wallets** on ARC-TESTNET to simulate merchant payments.
+*   **Safety Guards**: 
+    *   **Spend Guard**: A configurable daily spending limit (default $10) backed by ClickHouse so it persists across restarts.
+    *   **Balance Check**: Verifies on-chain USDC balance before submitting a payment.
+    *   **Auto-Retry with Backoff**: Transaction submissions retry with backoff and idempotency keys to prevent double-spending.
+    *   **Max Turns Guard**: Capped at `MAX_AGENT_TURNS` to prevent runaway API spend.
+*   **Payment Replay Protection**: The x402 bridge tracks used transaction hashes to prevent reuse.
 
-### 🌐 Web UI
-- **Single-File SPA** (`ui/index.html`) with a dark theme (Inter + JetBrains Mono). Sends queries to `POST /agent` and renders live step events as they arrive.
-
-### 📊 Observability & Persistence
-- **ClickHouse Audit Log**: Every run writes a row to `agent_purchases` (auto-created on first start). Browse records via `GET /data`.
-- **Datadog APM**: `dd-trace` + `hot-shots` StatsD instrument payment, search, and agent response spans automatically.
-- **Senso Publishing**: Reports publish to Senso as public citeables. Falls back to writing `cited.md` locally if `SENSO_API_KEY` is absent.
+### 📊 Transparency & Observability
+*   **Verified Receipts (cited.md)**: Automatically publishes public markdown receipts via the **Senso** platform, citeable by search engines and other AI agents.
+*   **Purchase Audit Log**: Every transaction is recorded in **ClickHouse Cloud** with query, product, price, tx hash, and latency.
+*   **Analytics CLI**: `npm run history:stats` runs ClickHouse aggregations across the purchase log.
+*   **Lapdog + Datadog**: In development, telemetry streams to a live local dashboard at **lapdog.datadoghq.com**. In production, spans forward to **Datadog**.
+*   **GEO Monitoring**: Monitors how major LLMs perceive and cite Shop3 across the web via the Senso platform.
 
 ---
 
